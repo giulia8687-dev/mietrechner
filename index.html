@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mietrechner München</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sachlich wie ein amtlicher Mietspiegel, aber freundlich für Makler
+   IDEA: ein Blatt aus der Münchner Mietspiegel-Broschüre, das selbst rechnet
+   PICTURE: großes Ergebnis mit Spannen-Balken (Gold) neben dem Formular
+   COLOUR and TYPE: Münchner Stadtfarben Schwarz/Gold auf Weiß; Archivo + Inter
+   LAYOUT: Titel, darunter Formular links / Ergebnis rechts, dann Rechenweg und Liste */
+:root{--bg:#ffffff;--ink:#141414;--mut:#5c5c5c;--line:#d9d6cc;--gold:#f2b705;--card:#faf8f2;--warn:#b42318;--field:#ffffff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111110;--ink:#f2f0ea;--mut:#a9a69c;--line:#3a3934;--card:#1a1a18;--warn:#ff8a7a;--field:#0c0c0b}}
+:root[data-theme=dark]{--bg:#111110;--ink:#f2f0ea;--mut:#a9a69c;--line:#3a3934;--card:#1a1a18;--warn:#ff8a7a;--field:#0c0c0b}
+*{box-sizing:border-box;min-width:0}
+input[type=number]{-webkit-appearance:none;appearance:none}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header.band{background:#141414;color:#f2f0ea;padding-bottom:28px;border-bottom:6px solid var(--gold)}
+h1{font:800 clamp(32px,4.6vw,50px)/1.05 Archivo,sans-serif;margin:0 0 10px;text-wrap:balance}
+header p{margin:0;max-width:66ch;color:#cfccc2}
+h2{font:700 22px/1.2 Archivo,sans-serif;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;gap:16px}
+label,.lab{font-weight:600;font-size:15px;display:block;margin-bottom:6px}
+.hint{color:var(--mut);font-size:13px;font-weight:400}
+input[type=number]{width:100%;font:16px Inter,sans-serif;padding:11px 12px;min-height:44px;border:1.5px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+input:focus-visible,button:focus-visible,.seg input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:8px;overflow:hidden}
+.seg label{flex:1;margin:0;font-weight:500;position:relative}
+.seg input{position:absolute;opacity:0;inset:0}
+.seg span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 8px;cursor:pointer;border-left:1.5px solid var(--line)}
+.seg label:first-child span{border-left:0}
+.seg input:checked+span{background:#141414;color:var(--gold);font-weight:700}
+:root[data-theme=dark] .seg input:checked+span{background:var(--gold);color:#141414}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .seg input:checked+span{background:var(--gold);color:#141414}}
+.checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.checks label{display:flex;gap:10px;align-items:center;min-height:44px;margin:0;padding:0 12px;border:1.5px solid var(--line);border-radius:8px;font-weight:500;cursor:pointer}
+.checks input{width:20px;height:20px;accent-color:#141414}
+@media(max-width:420px){.checks{grid-template-columns:minmax(0,1fr)}}
+.res{background:var(--card);border:1.5px solid var(--line);border-top:6px solid var(--gold);border-radius:12px;padding:clamp(18px,3vw,32px)}
+.big{font:800 clamp(44px,8vw,76px)/1 Archivo,sans-serif;white-space:nowrap}
+.big small{font-size:.38em;font-weight:700;color:var(--mut)}
+.sub{color:var(--mut);margin:6px 0 22px}
+.meter{position:relative;height:96px;margin:6px 0 4px}
+.track{position:absolute;left:0;right:0;top:44px;height:12px;border-radius:6px;background:var(--line)}
+.span{position:absolute;top:40px;height:20px;border-radius:5px;background:var(--gold);transition:left .35s,width .35s}
+.mark{position:absolute;top:30px;width:4px;height:40px;margin-left:-2px;background:var(--ink);border-radius:2px;transition:left .35s}
+.ml{position:absolute;font-size:13px;color:var(--mut);white-space:nowrap;transform:translateX(-50%)}
+.ml.top{top:4px;color:var(--ink);font-weight:600}.ml.bot{top:70px}
+@media(prefers-reduced-motion:reduce){.span,.mark{transition:none}}
+.warn{color:var(--warn);font-weight:600;margin:14px 0 0;padding-left:0;list-style:none}
+.warn li{margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.sum td{font-weight:700;border-top:2px solid var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1.5px solid #141414;background:#141414;color:var(--gold);cursor:pointer}
+button.go{font-size:18px;min-height:52px;padding:0 34px;background:var(--gold);color:#141414;border-color:var(--gold)}
+button.go:hover{filter:brightness(1.05)}
+button.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+.scroll{overflow-x:auto}
+.empty{color:var(--mut)}
+footer{color:var(--mut);font-size:14px;border-top:1px solid var(--line)}
+footer p{max-width:80ch;margin:0 0 8px}
+.err{color:var(--warn);font-weight:600}
+.stale{opacity:.45}
+.status{font-size:13px;color:var(--mut);min-height:1.4em}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Mietrechner München</h1>
+  <p>Schätzt die ortsübliche Nettomiete einer Wohnung aus Wohnfläche, Lage, Baujahr und Ausstattung – mit dem Mietspiegelmodell aus dem Abschlussbericht (Mietspiegel München 2003, 1000 Wohnungen).</p>
+</div></header>
+
+<main class="band"><div class="wrap grid">
+  <section aria-labelledby="eing">
+    <h2 id="eing">Angaben zur Wohnung</h2>
+    <form id="f" novalidate>
+      <div><label for="wfl">Wohnfläche <span class="hint">in m²</span></label>
+        <input id="wfl" type="number" inputmode="decimal" min="10" max="400" step="1" value="70"></div>
+      <div><span class="lab">Wohnlage</span>
+        <div class="seg" role="radiogroup" aria-label="Wohnlage">
+          <label><input type="radio" name="lage" value="normal"><span>normal</span></label>
+          <label><input type="radio" name="lage" value="gut" checked><span>gut</span></label>
+          <label><input type="radio" name="lage" value="beste"><span>beste</span></label>
+        </div></div>
+      <div><label for="bj">Baujahr des Gebäudes <span class="hint">Jahreszahl</span></label>
+        <input id="bj" type="number" inputmode="numeric" min="1800" max="2100" step="1" value="1975"></div>
+      <div><span class="lab">Ausstattung</span>
+        <div class="checks">
+          <label><input type="checkbox" id="ww" checked>Warmwasser</label>
+          <label><input type="checkbox" id="zh" checked>Zentralheizung</label>
+          <label><input type="checkbox" id="bk" checked>Bad gekachelt</label>
+          <label><input type="checkbox" id="ku">Gehobene Küche</label>
+        </div></div>
+      <div><label for="fak">Anpassungsfaktor Preisniveau <span class="hint">1 = Mietniveau 2003, z. B. 1,4 bei +40 %</span></label>
+        <input id="fak" type="number" inputmode="decimal" min="0.5" max="5" step="0.05" value="1"></div>
+      <div class="btns">
+        <button type="submit" class="go" id="go">Berechnen</button>
+      </div>
+      <div class="btns">
+        <button type="button" id="add">Zur Liste hinzufügen</button>
+        <button type="button" class="alt" id="reset">Zurücksetzen</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="res" aria-live="polite" aria-labelledby="erg">
+    <h2 id="erg">Geschätzte Nettomiete</h2>
+    <div class="big" id="miete">–</div>
+    <p class="sub" id="qm">Angaben eintragen und auf „Berechnen“ klicken.</p>
+    <div class="meter" id="meter" aria-hidden="true">
+      <div class="track"></div><div class="span" id="sp"></div><div class="mark" id="mk"></div>
+      <div class="ml top" id="lf"></div><div class="ml bot" id="ll"></div><div class="ml bot" id="lh"></div>
+    </div>
+    <p id="spt"></p>
+    <h2 style="margin-top:22px">Rechenweg</h2>
+    <table><tbody id="rw"></tbody></table>
+    <ul class="warn" id="warn"></ul>
+  </section>
+</div></main>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Liste der berechneten Wohnungen</h2>
+  <div class="scroll"><table class="stack" id="lt">
+    <thead><tr><th>Nr.</th><th class="n">m²</th><th>Lage</th><th class="n">Baujahr</th><th>Ausstattung</th><th class="n">Miete (EUR)</th><th class="n">EUR/m²</th><th class="n">Spanne (EUR)</th></tr></thead>
+    <tbody id="lb"></tbody></table></div>
+  <p class="empty" id="le">Noch keine Wohnungen. Mit „Zur Liste hinzufügen“ sammeln Sie mehrere Objekte.</p>
+  <div class="btns"><button type="button" id="cp">Liste kopieren (für Excel)</button><button type="button" class="alt" id="clr">Liste leeren</button></div>
+  <p class="status" id="st" role="status"></p>
+  <p class="err" id="fehler"></p>
+</div></section>
+
+<footer class="band"><div class="wrap">
+  <p><strong>Modell:</strong> Nettomiete = Quadratmeterpreis b × Wohnfläche + fester Betrag a. b hängt von Lage, Baujahrklasse, Zentralheizung und gehobener Küche ab; a von Warmwasser und gekacheltem Bad. Schätzung mit gewichteten kleinsten Quadraten (Gewichte 1/Wohnfläche²), n = 1000.</p>
+  <p><strong>Spanne:</strong> 80 %-Prognoseintervall – etwa 80 % vergleichbarer Wohnungen haben eine Miete in diesem Bereich.</p>
+  <p><strong>Grenzen:</strong> Mietniveau 2003; Balkon, Stockwerk, Stellplatz, Lärm und Renovierungszustand sind nicht berücksichtigt. Für heutige Mieten muss das Modell mit aktuellen Daten neu geschätzt werden.</p>
+  <p>Giulia Colaiacomo · Mietspiegel München 2003 – Abschlussbericht</p>
+</div></footer>
+
+<script>
+(function () {
+"use strict";
+function fehler(t) {
+  var f = document.getElementById("fehler");
+  if (f) f.textContent = "Fehler im Rechner: " + t;
+}
+try {
+
+/* ===== Modellparameter aus R (m_final) =====
+   Reihenfolge: (Intercept), wfl, ww, badkach, wfl:gut, wfl:beste,
+   wfl:bj 1919–1948, wfl:bj 1949–1966, wfl:bj 1967–1980, wfl:bj 1981–2001, wfl:zh, wfl:kueche */
+var BETA = [-41.10597742, 4.753475982, 138.9638903, 26.9141473, 0.8307106058, 2.220767878,
+            -1.280533791, -0.2657651297, 0.1741479119, 1.143660565, 1.298209037, 1.235893918];
+var V = [
+[828.0066096, -5.325311667, -672.3718558, -65.22125769, -0.05948810728, 0.2058633887, -0.6842753669, -0.4467699465, -0.4252593408, -0.05620900512, 3.94654238, 0.3251101801],
+[-5.325311667, 0.09911056301, 3.71921984, 0.1483810731, -0.009249927222, -0.004943739744, -0.01166786872, -0.009168723477, -0.006011570749, -0.008594595931, -0.06394504052, -0.004577643651],
+[-672.3718558, 3.71921984, 671.0573868, -4.225116747, 0.0668978978, 0.007013289892, 0.3976361785, -0.02489973036, -0.01554857532, -0.02013221907, -3.626495722, -0.1098970199],
+[-65.22125769, 0.1483810731, -4.225116747, 87.59421551, -0.02999967432, -0.1284486593, 0.07088087724, 0.1501245632, -0.007098089401, -0.1430042868, -0.2072243947, 0.005754540157],
+[-0.05948810728, -0.009249927222, 0.0668978978, -0.02999967432, 0.017734718, 0.006292505474, 0.004977003305, 0.003917248127, 0.006026399616, 0.003620244104, -0.001080367165, -0.001422754584],
+[0.2058633887, -0.004943739744, 0.007013289892, -0.1284486593, 0.006292505474, 0.180619573, 0.0004340552509, 0.0001307527542, -0.00574464944, -0.004796229303, -0.001170034099, -0.005468177685],
+[-0.6842753669, -0.01166786872, 0.3976361785, 0.07088087724, 0.004977003305, 0.0004340552509, 0.06504029334, 0.02300528041, 0.02415050035, 0.02261435752, -0.009751906714, 0.0005592082786],
+[-0.4467699465, -0.009168723477, -0.02489973036, 0.1501245632, 0.003917248127, 0.0001307527542, 0.02300528041, 0.0360881779, 0.02513086317, 0.02325138916, -0.01087411015, 0.0008467197045],
+[-0.4252593408, -0.006011570749, -0.01554857532, -0.007098089401, 0.006026399616, -0.00574464944, 0.02415050035, 0.02513086317, 0.04675825458, 0.02564930437, -0.01474619975, -0.001810670013],
+[-0.05620900512, -0.008594595931, -0.02013221907, -0.1430042868, 0.003620244104, -0.004796229303, 0.02261435752, 0.02325138916, 0.02564930437, 0.04744654709, -0.01368095323, -0.007934012615],
+[3.94654238, -0.06394504052, -3.626495722, -0.2072243947, -0.001080367165, -0.001170034099, -0.009751906714, -0.01087411015, -0.01474619975, -0.01368095323, 0.07653694123, -0.001440005733],
+[0.3251101801, -0.004577643651, -0.1098970199, 0.005754540157, -0.001422754584, -0.005468177685, 0.0005592082786, 0.0008467197045, -0.001810670013, -0.007934012615, -0.001440005733, 0.06649081978]
+];
+var SIGMA = 1.981931427, T80 = 1.282409018, WMIN = 17, WMAX = 185;
+var KL = ["bis 1918", "1919–1948", "1949–1966", "1967–1980", "1981–2001"];
+
+/* Berechnung wie predict(m_final, interval = "prediction", level = 0.8) in R */
+function berechne(w, lage, bj, ww, zh, bk, ku, fak) {
+  var k = bj <= 1918 ? 0 : bj <= 1948 ? 1 : bj <= 1966 ? 2 : bj <= 1980 ? 3 : 4;
+  var g = lage === "gut" ? 1 : 0, be = lage === "beste" ? 1 : 0;
+  var x = [1, w, ww, bk, w * g, w * be, k === 1 ? w : 0, k === 2 ? w : 0,
+           k === 3 ? w : 0, k === 4 ? w : 0, w * zh, w * ku];
+  var fit = 0, q = 0, i, j;
+  for (i = 0; i < 12; i++) fit += x[i] * BETA[i];
+  for (i = 0; i < 12; i++) for (j = 0; j < 12; j++) q += x[i] * V[i][j] * x[j];
+  var se = Math.sqrt(SIGMA * SIGMA * w * w + q);
+  var b = BETA[1] + g * BETA[4] + be * BETA[5] + (k > 0 ? BETA[5 + k] : 0) + zh * BETA[10] + ku * BETA[11];
+  var a = BETA[0] + ww * BETA[2] + bk * BETA[3];
+  return { klasse: KL[k], b: b, a: a, fit: fit * fak, lo: (fit - T80 * se) * fak,
+           hi: (fit + T80 * se) * fak, sub: (ww === 0 && zh === 0) };
+}
+
+function el(id) { return document.getElementById(id); }
+function zahl(s) { return parseFloat(String(s).replace(",", ".")); }
+function eur(v, d) {
+  d = d || 0;
+  var s = v.toFixed(d).split(".");
+  s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return s.length > 1 ? s[0] + "," + s[1] : s[0];
+}
+function lageWert() {
+  var r = document.getElementsByName("lage");
+  for (var i = 0; i < r.length; i++) if (r[i].checked) return r[i].value;
+  return "normal";
+}
+function lese() {
+  return { w: zahl(el("wfl").value), lage: lageWert(), bj: parseInt(el("bj").value, 10),
+           ww: el("ww").checked ? 1 : 0, zh: el("zh").checked ? 1 : 0,
+           bk: el("bk").checked ? 1 : 0, ku: el("ku").checked ? 1 : 0,
+           fak: zahl(el("fak").value || "1") };
+}
+
+var liste = [];
+var KOPF = ["Nr.", "m²", "Lage", "Baujahr", "Ausstattung", "Miete (EUR)", "EUR/m²", "Spanne (EUR)"];
+
+function zeige() {
+  var e = lese(), warn = [], res = document.querySelector(".res");
+  res.className = "res";
+  if (!(e.w > 0) || isNaN(e.bj) || !(e.fak > 0)) {
+    el("miete").textContent = "–";
+    el("qm").textContent = "Bitte Wohnfläche, Baujahr und Faktor als Zahlen eingeben.";
+    el("rw").innerHTML = ""; el("spt").textContent = ""; el("warn").innerHTML = "";
+    el("meter").style.visibility = "hidden";
+    return null;
+  }
+  var r = berechne(e.w, e.lage, e.bj, e.ww, e.zh, e.bk, e.ku, e.fak);
+  el("miete").innerHTML = eur(r.fit) + " <small>EUR / Monat</small>";
+  el("qm").textContent = "entspricht " + eur(r.fit / e.w, 2) + " EUR pro m², netto ohne Betriebs- und Heizkosten";
+
+  var m = el("meter");
+  if (r.sub) {
+    m.style.visibility = "hidden";
+    el("spt").textContent = "Keine Spanne: Wohnung ohne Warmwasser und ohne Zentralheizung – Einzelfallprüfung empfohlen.";
+  } else {
+    m.style.visibility = "visible";
+    var max = Math.ceil(r.hi * 1.15 / 100) * 100;
+    var p = function (v) { return Math.max(0, Math.min(100, v / max * 100)); };
+    el("sp").style.left = p(r.lo) + "%"; el("sp").style.width = (p(r.hi) - p(r.lo)) + "%";
+    el("mk").style.left = p(r.fit) + "%";
+    el("lf").style.left = p(r.fit) + "%"; el("lf").textContent = eur(r.fit) + " EUR";
+    el("ll").style.left = Math.max(6, p(r.lo)) + "%"; el("ll").textContent = eur(r.lo);
+    el("lh").style.left = Math.min(94, p(r.hi)) + "%"; el("lh").textContent = eur(r.hi);
+    el("spt").textContent = "Übliche Spanne (80 % vergleichbarer Wohnungen): " + eur(r.lo) + " bis " + eur(r.hi) + " EUR.";
+  }
+
+  var z = [["Baujahrklasse", r.klasse], ["Quadratmeterpreis b", eur(r.b, 2) + " EUR/m²"],
+           ["× Wohnfläche " + eur(e.w) + " m²", eur(r.b * e.w, 2) + " EUR"],
+           ["+ fester Betrag a (Grundbetrag, Warmwasser, Bad)", eur(r.a, 2) + " EUR"]];
+  if (e.fak !== 1) z.push(["× Anpassungsfaktor", eur(e.fak, 2)]);
+  var h = "";
+  for (var i = 0; i < z.length; i++) h += "<tr><td>" + z[i][0] + "</td><td class=\"n\">" + z[i][1] + "</td></tr>";
+  h += "<tr class=\"sum\"><td>= Vergleichsmiete</td><td class=\"n\">" + eur(r.fit, 2) + " EUR</td></tr>";
+  el("rw").innerHTML = h;
+
+  if (r.sub) warn.push("Ohne Warmwasser und Zentralheizung: zu wenige Vergleichsfälle.");
+  if (e.w < WMIN || e.w > WMAX) warn.push("Wohnfläche außerhalb der Datenbasis (" + WMIN + "–" + WMAX + " m²): Schätzung unsicher.");
+  if (e.bj > 2001) warn.push("Baujahr nach 2001: als Klasse 1981–2001 berechnet.");
+  if (e.lage === "beste") warn.push("Beste Lage: nur 23 Vergleichswohnungen, Spanne entsprechend unsicher.");
+  if (e.fak === 1) warn.push("Mietniveau 2003 – für heutige Mieten einen Anpassungsfaktor setzen.");
+  var wh = "";
+  for (i = 0; i < warn.length; i++) wh += "<li>" + warn[i] + "</li>";
+  el("warn").innerHTML = wh;
+  return { e: e, r: r };
+}
+
+function listeZeigen() {
+  el("le").style.display = liste.length ? "none" : "block";
+  var h = "";
+  for (var i = 0; i < liste.length; i++) {
+    var e = liste[i].e, r = liste[i].r, aus = [];
+    if (e.ww) aus.push("WW"); if (e.zh) aus.push("ZH"); if (e.bk) aus.push("Bad"); if (e.ku) aus.push("Küche");
+    var zellen = [[i + 1, ""], [eur(e.w), "n"], [e.lage, ""], [e.bj, "n"],
+                  [aus.length ? aus.join(", ") : "keine", ""], [eur(r.fit), "n"],
+                  [eur(r.fit / e.w, 2), "n"], [r.sub ? "Einzelfall" : eur(r.lo) + "–" + eur(r.hi), "n"]];
+    h += "<tr>";
+    for (var c = 0; c < zellen.length; c++)
+      h += "<td class=\"" + zellen[c][1] + "\" data-l=\"" + KOPF[c] + "\">" + zellen[c][0] + "</td>";
+    h += "</tr>";
+  }
+  el("lb").innerHTML = h;
+}
+
+/* Eingaben geändert: altes Ergebnis grau, bis "Berechnen" gedrückt wird */
+function veraltet() { document.querySelector(".res").className = "res stale"; }
+
+el("f").addEventListener("submit", function (ev) { ev.preventDefault(); zeige(); });
+el("f").addEventListener("input", veraltet);
+el("f").addEventListener("change", veraltet);
+el("add").addEventListener("click", function () {
+  var o = zeige();
+  if (o) { liste.push(o); listeZeigen(); el("st").textContent = "Wohnung " + liste.length + " hinzugefügt."; }
+});
+el("reset").addEventListener("click", function () {
+  el("wfl").value = 70; el("bj").value = 1975; el("fak").value = 1;
+  document.querySelector("input[value=gut]").checked = true;
+  el("ww").checked = true; el("zh").checked = true; el("bk").checked = true; el("ku").checked = false;
+  zeige();
+});
+el("clr").addEventListener("click", function () { liste = []; listeZeigen(); el("st").textContent = "Liste geleert."; });
+el("cp").addEventListener("click", function () {
+  if (!liste.length) { el("st").textContent = "Die Liste ist leer."; return; }
+  var zeilen = ["Nr\tWohnflaeche\tLage\tBaujahr\tWarmwasser\tZentralheizung\tBad\tKueche\tMiete\tEUR_m2\tvon\tbis"];
+  for (var i = 0; i < liste.length; i++) {
+    var e = liste[i].e, r = liste[i].r;
+    var j = function (v) { return v ? "ja" : "nein"; };
+    zeilen.push([i + 1, e.w, e.lage, e.bj, j(e.ww), j(e.zh), j(e.bk), j(e.ku), eur(r.fit, 2),
+                 eur(r.fit / e.w, 2), r.sub ? "" : eur(r.lo, 2), r.sub ? "" : eur(r.hi, 2)].join("\t"));
+  }
+  var text = zeilen.join("\n");
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(function () {
+      el("st").textContent = "Kopiert – in Excel einfügen mit Cmd/Strg + V.";
+    }, function () { el("st").textContent = "Kopieren nicht erlaubt – bitte die Tabelle markieren und kopieren."; });
+  } else {
+    el("st").textContent = "Kopieren nicht möglich – bitte die Tabelle markieren und kopieren.";
+  }
+});
+
+zeige(); listeZeigen();
+
+} catch (err) { fehler(err && err.message ? err.message : String(err)); }
+})();
+</script>
+</body>
+</html>
